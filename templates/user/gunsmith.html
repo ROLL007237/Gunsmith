@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tarkov Gunsmith</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1a1a1a;
+            color: #e0e0e0;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #ff8c00;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .builder-section {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .weapon-selector, .parts-selector, .build-display, .saved-builds {
+            background-color: #2a2a2a;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+        .weapon-selector {
+            flex: 1;
+            min-width: 250px;
+        }
+        .parts-selector {
+            flex: 2;
+            min-width: 300px;
+        }
+        .build-display {
+            flex: 1;
+            min-width: 300px;
+        }
+        .saved-builds {
+            width: 100%;
+        }
+        select, input, button {
+            background-color: #3a3a3a;
+            color: #e0e0e0;
+            border: 1px solid #4a4a4a;
+            border-radius: 4px;
+            padding: 8px 12px;
+            margin: 5px 0;
+            width: 100%;
+        }
+        button {
+            background-color: #ff8c00;
+            color: #1a1a1a;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: #ff9e32;
+        }
+
+        .build-image {
+            width: 100%;
+            height: 200px;
+            background-color: #3a3a3a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 15px;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .build-image img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+        .build-stats {
+            margin-top: 10px;
+        }
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+
+        .build-item button {
+            width: auto;
+            padding: 5px 10px;
+        }
+
+        .tag-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin: 10px 0;
+        }
+        .tag-checkbox {
+            display: none;
+        }
+        .tag-checkbox + label {
+            background-color: #3a3a3a;
+            padding: 5px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .tag-checkbox:checked + label {
+            opacity: 0.7;
+            box-shadow: inset 0 0 0 2px #ff8c00;
+        }
+        .tag-ergo-label {
+            background-color: #4CAF50;
+        }
+        .tag-sniper-label {
+            background-color: #2196F3;
+        }
+        .tag-cqb-label {
+            background-color: #FF5722;
+        }
+        .tag-low-recoil-label {
+            background-color: #9C27B0;
+        }
+        .tag-meta-label {
+            background-color: #FFC107;
+            color: #1a1a1a;
+        }
+        .tag-sbeu-label {
+            background-color: #607D8B;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Tarkov Gunsmith</h1>
+
+        <div class="builder-section">
+            <div class="weapon-selector">
+                <h2>Выберите оружие</h2>
+                <label for="weapon-base"></label>
+                <select id="weapon-base">
+                    <option value="">---Выберите оружие---</option>
+                    {% for weapon in weapons.keys() %}
+                        <option>{{ weapon }}</option>
+                    {% endfor %}
+                </select>
+
+                <div id="weapon-image" class="build-image">
+                    <span>Изображение оружия</span>
+                </div>
+            </div>
+
+            <div class="parts-selector">
+                <h2>Компоненты</h2>
+                <div id="parts-container">
+                    <p>Сначала выберите оружие</p>
+                </div>
+            </div>
+
+            <div class="build-display">
+                <h2>Ваша сборка</h2>
+                <div class="build-image" id="build-preview">
+                    <span>Предпросмотр</span>
+                </div>
+                <div class="build-stats">
+                    <div class="stat-row">
+                        <span>Эргономика:</span>
+                        <span id="ergo-stat">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span>Отдача:</span>
+                        <span id="recoil-stat">0</span>
+                    </div>
+                    <div class="stat-row">
+                        <span>Точность:</span>
+                        <span id="accuracy-stat">0</span>
+                    </div>
+                </div>
+
+                <h3>Теги сборки</h3>
+                <div class="tag-selector">
+                    <input type="checkbox" id="tag-ergo" class="tag-checkbox" value="Ergo">
+                    <label for="tag-ergo" class="tag-ergo-label">Ergo</label>
+
+                    <input type="checkbox" id="tag-sniper" class="tag-checkbox" value="Sniper">
+                    <label for="tag-sniper" class="tag-sniper-label">Sniper</label>
+
+                    <input type="checkbox" id="tag-cqb" class="tag-checkbox" value="CQB">
+                    <label for="tag-cqb" class="tag-cqb-label">CQB</label>
+
+                    <input type="checkbox" id="tag-low-recoil" class="tag-checkbox" value="Low Recoil">
+                    <label for="tag-low-recoil" class="tag-low-recoil-label">Low Recoil</label>
+
+                    <input type="checkbox" id="tag-meta" class="tag-checkbox" value="Meta">
+                    <label for="tag-meta" class="tag-meta-label">Meta</label>
+
+                    <input type="checkbox" id="tag-sbeu" class="tag-checkbox" value="SBEU">
+                    <label for="tag-sbeu" class="tag-sbeu-label">SBEU</label>
+                </div>
+
+                <label for="build-name"></label><input type="text" id="build-name" placeholder="Название сборки">
+                <button id="save-build">Сохранить сборку</button>
+            </div>
+        </div>
+
+        <div class="saved-builds">
+            <h2>Сохранённые сборки</h2>
+            <div id="saved-builds-list">
+                <p>У вас пока нет сохранённых сборок</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // База данных деталей для разных оружий
+        const partsDatabase = {{ mods|tojson|safe }};
+
+        // Пути к изображениям оружия
+        const weaponImages = {{ weapons|tojson|safe }};
+
+        // Доступные теги
+        const availableTags = ["Ergo", "Sniper", "CQB", "Low Recoil", "Meta", "SBEU"];
+
+        // Текущая сборка
+        let currentBuild = {
+            base: "",
+            parts: {},
+            stats: {
+                ergo: 0,
+                recoil: 0,
+                accuracy: 0
+            },
+            tags: []
+        };
+
+        // Сохранённые сборки
+        let savedBuilds = JSON.parse(localStorage.getItem('tarkovBuilds')) || [];
+
+        // Элементы DOM
+        const weaponBaseSelect = document.getElementById('weapon-base');
+        const partsContainer = document.getElementById('parts-container');
+        const weaponImageContainer = document.getElementById('weapon-image');
+        const buildPreviewContainer = document.getElementById('build-preview');
+        const buildNameInput = document.getElementById('build-name');
+        const saveBuildBtn = document.getElementById('save-build');
+        const savedBuildsList = document.getElementById('saved-builds-list');
+
+        // Обновляем статистику в интерфейсе
+        function updateStats() {
+            document.getElementById('ergo-stat').textContent = currentBuild.stats.ergo;
+            document.getElementById('recoil-stat').textContent = currentBuild.stats.recoil;
+            document.getElementById('accuracy-stat').textContent = currentBuild.stats.accuracy;
+        }
+
+        // Обновляем изображение оружия
+        function updateWeaponImage() {
+            if (currentBuild.base && weaponImages[currentBuild.base]) {
+                weaponImageContainer.innerHTML = `<img src="${weaponImages[currentBuild.base]}" alt="${currentBuild.base}">`;
+            } else {
+                weaponImageContainer.innerHTML = '<span>Изображение оружия</span>';
+            }
+        }
+
+        // Обновляем превью сборки
+        function updateBuildPreview() {
+            if (currentBuild.base && weaponImages[currentBuild.base]) {
+                buildPreviewContainer.innerHTML = `<img src="${weaponImages[currentBuild.base]}" alt="${currentBuild.base}">`;
+            } else {
+                buildPreviewContainer.innerHTML = '<span>Предпросмотр</span>';
+            }
+        }
+
+        // Получаем выбранные теги
+        function getSelectedTags() {
+            const selectedTags = [];
+            document.querySelectorAll('.tag-checkbox:checked').forEach(checkbox => {
+                selectedTags.push(checkbox.value);
+            });
+            return selectedTags;
+        }
+
+        // Генерируем случайную статистику для демонстрации
+        function generateRandomStats() {
+            currentBuild.stats = {
+                ergo: Math.floor(Math.random() * 30) + 50,
+                recoil: Math.floor(Math.random() * 100) + 50,
+                accuracy: Math.floor(Math.random() * 2) + 1
+            };
+            updateStats();
+        }
+
+        // Загружаем детали для выбранного оружия
+        weaponBaseSelect.addEventListener('change', function() {
+            const selectedWeapon = this.value;
+
+            if (!selectedWeapon) {
+                partsContainer.innerHTML = '<p>Сначала выберите оружие</p>';
+                currentBuild.base = "";
+                updateWeaponImage();
+                updateBuildPreview();
+                return;
+            }
+
+            currentBuild.base = selectedWeapon;
+            currentBuild.parts = {};
+
+            let partsHTML = '';
+            const parts = partsDatabase[selectedWeapon];
+
+            if (parts) {
+                for (const category in parts) {
+                    partsHTML += `
+                        <div class="part-category">
+                            <div class="category-title">${category}</div>
+                            <select id="part-${category.toLowerCase()}" class="part-select">
+                                <option value="">-- Не выбрано --</option>
+                                ${parts[category].map(part => `<option value="${part}">${part}</option>`).join('')}
+                            </select>
+                        </div>
+                    `;
+                }
+            } else {
+                partsHTML = '<p>Для этого оружия нет доступных деталей</p>';
+            }
+
+            partsContainer.innerHTML = partsHTML;
+
+            // Добавляем обработчики для выбора деталей
+            document.querySelectorAll('.part-select').forEach(select => {
+                select.addEventListener('change', function() {
+                    const partType = this.id.replace('part-', '');
+                    currentBuild.parts[partType] = this.value;
+                    generateRandomStats();
+                });
+            });
+
+            updateWeaponImage();
+            updateBuildPreview();
+            generateRandomStats();
+        });
+
+
+        saveBuildBtn.addEventListener('click', async function() {
+    if (!currentBuild.base) {
+        alert('Сначала выберите оружие!');
+        return;
+    }
+
+    const buildName = buildNameInput.value.trim() || `Сборка ${savedBuilds.length + 1}`;
+    const tags = getSelectedTags();
+
+    const newBuild = {
+        name: buildName,
+        base: currentBuild.base,
+        parts: {...currentBuild.parts},
+        stats: {...currentBuild.stats},
+        tags: [...tags],
+        date: new Date().toLocaleString(),
+        image: weaponImages[currentBuild.base]
+    };
+
+    // Сохраняем в локальное хранилище
+    savedBuilds.push(newBuild);
+    localStorage.setItem('tarkovBuilds', JSON.stringify(savedBuilds));
+
+    // Отправляем POST запрос
+    try {
+        const response = await fetch('http://localhost:8080/user/{{ user.id }}/gunsmith', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(newBuild)
+        });
+
+        if (!response.ok) {
+            throw new Error('Ошибка при сохранении на сервере');
+        }
+
+        const result = await response.json();
+        console.log('Сборка сохранена на сервере:', result);
+    } catch (error) {
+        console.error('Ошибка при отправке сборки:', error);
+        // Можно добавить alert или другую обработку ошибки
+    }
+
+    // Очищаем форму
+    buildNameInput.value = '';
+    document.querySelectorAll('.tag-checkbox').forEach(checkbox => {
+        checkbox.checked = false;
+    });
+
+    renderSavedBuilds();
+    alert(`Сборка "${buildName}" сохранена!`);
+});
+
+        // Отображаем сохранённые сборки
+        function renderSavedBuilds() {
+            if (savedBuilds.length === 0) {
+                savedBuildsList.innerHTML = '<p>У вас пока нет сохранённых сборок</p>';
+                return;
+            }
+
+            savedBuildsList.innerHTML = savedBuilds.map((build, index) => `
+                <div class="build-item">
+                    <div style="display: flex; align-items: center; gap: 15px;">
+                        <div style="width: 80px; height: 60px; background-color: #3a3a3a; display: flex; align-items: center; justify-content: center; border-radius: 4px; overflow: hidden;">
+                            ${build.image ? `<img src="${build.image}" style="max-width: 100%; max-height: 100%;" alt="${build.base}">` : '<span>No image</span>'}
+                        </div>
+                        <div>
+                            <strong>${build.name}</strong> (${build.base})<br>
+                            Эргономика: ${build.stats.ergo} | Отдача: ${build.stats.recoil} | Точность: ${build.stats.accuracy}<br>
+                            <div class="tags-container">
+                                ${build.tags.map(tag => {
+                                    let tagClass = '';
+                                    switch(tag) {
+                                        case 'Ergo': tagClass = 'tag-ergo'; break;
+                                        case 'Sniper': tagClass = 'tag-sniper'; break;
+                                        case 'CQB': tagClass = 'tag-cqb'; break;
+                                        case 'Low Recoil': tagClass = 'tag-low-recoil'; break;
+                                        case 'Meta': tagClass = 'tag-meta'; break;
+                                        case 'SBEU': tagClass = 'tag-sbeu'; break;
+                                    }
+                                    return `<span class="tag ${tagClass}">${tag}</span>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <button onclick="loadBuild(${index})">Загрузить</button>
+                        <button onclick="deleteBuild(${index})">Удалить</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Загружаем сборку
+        window.loadBuild = function(index) {
+            const build = savedBuilds[index];
+
+            // Устанавливаем базовое оружие
+            weaponBaseSelect.value = build.base;
+
+            // Триггерим событие change для загрузки деталей
+            const event = new Event('change');
+            weaponBaseSelect.dispatchEvent(event);
+
+            // Устанавливаем детали после небольшой задержки (чтобы успели загрузиться селекторы)
+            setTimeout(() => {
+                for (const partType in build.parts) {
+                    const select = document.getElementById(`part-${partType}`);
+                    if (select) select.value = build.parts[partType];
+                }
+
+                // Сбрасываем все теги
+                document.querySelectorAll('.tag-checkbox').forEach(checkbox => {
+                    checkbox.checked = false;
+                });
+
+                // Устанавливаем теги из сборки
+                build.tags.forEach(tag => {
+                    const checkbox = document.querySelector(`.tag-checkbox[value="${tag}"]`);
+                    if (checkbox) checkbox.checked = true;
+                });
+
+                currentBuild = {...build};
+                updateStats();
+                updateWeaponImage();
+                updateBuildPreview();
+            }, 100);
+        };
+
+        // Удаляем сборку
+        window.deleteBuild = function(index) {
+            if (confirm('Удалить эту сборку?')) {
+                savedBuilds.splice(index, 1);
+                localStorage.setItem('tarkovBuilds', JSON.stringify(savedBuilds));
+                renderSavedBuilds();
+            }
+        };
+
+        // Инициализация
+        renderSavedBuilds();
+    </script>
+</body>
+</html>
